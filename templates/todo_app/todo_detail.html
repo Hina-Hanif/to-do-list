@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+{% load todo_extras %}
+
+{% block title %}{{ todo.title }} - TodoApp{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Todo Header -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <h3 class="card-title mb-0 {% if todo.is_completed %}completed{% endif %}">
+                        <i class="bi bi-list-task me-2"></i>{{ todo.title }}
+                    </h3>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'todo_update' todo.pk %}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-pencil me-1"></i>Edit
+                    </a>
+                    <a href="{% url 'todo_delete' todo.pk %}" class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-trash me-1"></i>Delete
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if todo.description %}
+                    <p class="card-text {% if todo.is_completed %}completed{% endif %}">
+                        {{ todo.description|linebreaks }}
+                    </p>
+                {% endif %}
+                
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <span class="badge bg-{{ todo.priority }} fs-6">{{ todo.priority|title }} Priority</span>
+                    <span class="badge bg-{{ todo.status|yesno:'success,warning,info' }} fs-6">{{ todo.status|title }}</span>
+                    {% if todo.is_completed %}
+                        <span class="badge bg-success fs-6">Completed</span>
+                    {% endif %}
+                    {% if todo.is_overdue %}
+                        <span class="badge bg-danger fs-6">Overdue</span>
+                    {% endif %}
+                </div>
+                
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="completeToggle" 
+                           data-todo-id="{{ todo.pk }}" 
+                           {% if todo.is_completed %}checked{% endif %}>
+                    <label class="form-check-label" for="completeToggle">
+                        Mark as {% if todo.is_completed %}incomplete{% else %}complete{% endif %}
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Todo Details -->
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-calendar-event me-2"></i>Timeline
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-6">
+                                <small class="text-muted">Created</small>
+                                <p class="mb-2">{{ todo.created_date|date:"M d, Y" }}</p>
+                                <small class="text-muted">{{ todo.created_date|date:"g:i A" }}</small>
+                            </div>
+                            {% if todo.due_date %}
+                                <div class="col-6">
+                                    <small class="text-muted">Due Date</small>
+                                    <p class="mb-2 {% if todo.is_overdue %}text-danger{% endif %}">
+                                        {{ todo.due_date|date:"M d, Y" }}
+                                    </p>
+                                    <small class="text-muted {% if todo.is_overdue %}text-danger{% endif %}">
+                                        {{ todo.due_date|date:"g:i A" }}
+                                    </small>
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        {% if todo.completed_date %}
+                            <hr>
+                            <div class="row">
+                                <div class="col-6">
+                                    <small class="text-muted">Completed</small>
+                                    <p class="mb-0 text-success">{{ todo.completed_date|date:"M d, Y" }}</p>
+                                    <small class="text-success">{{ todo.completed_date|date:"g:i A" }}</small>
+                                </div>
+                            </div>
+                        {% endif %}
+                        
+                        {% if todo.days_until_due %}
+                            <hr>
+                            <div class="text-center">
+                                {% if todo.days_until_due < 0 %}
+                                    <p class="text-danger mb-0">
+                                        <i class="bi bi-exclamation-triangle me-1"></i>
+                                        {{ todo.days_until_due|abs_value }} days overdue
+                                    </p>
+                                {% elif todo.days_until_due == 0 %}
+                                    <p class="text-warning mb-0">
+                                        <i class="bi bi-clock me-1"></i>
+                                        Due today
+                                    </p>
+                                {% else %}
+                                    <p class="text-info mb-0">
+                                        <i class="bi bi-calendar-event me-1"></i>
+                                        {{ todo.days_until_due }} days remaining
+                                    </p>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-info-circle me-2"></i>Details
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <small class="text-muted">Priority</small>
+                                <p class="mb-0">
+                                    <span class="badge bg-{{ todo.priority }}">{{ todo.priority|title }}</span>
+                                </p>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Status</small>
+                                <p class="mb-0">
+                                    <span class="badge bg-{{ todo.status|yesno:'success,warning,info' }}">
+                                        {{ todo.status|title }}
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <small class="text-muted">Created by</small>
+                                <p class="mb-0">{{ todo.user.username }}</p>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">ID</small>
+                                <p class="mb-0">#{{ todo.pk }}</p>
+                            </div>
+                        </div>
+                        
+                        {% if todo.description %}
+                            <hr>
+                            <small class="text-muted">Description</small>
+                            <p class="mb-0 {% if todo.is_completed %}completed{% endif %}">
+                                {{ todo.description|linebreaks }}
+                            </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="d-flex justify-content-center gap-2">
+                    <a href="{% url 'todo_list' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-2"></i>Back to List
+                    </a>
+                    <a href="{% url 'todo_update' todo.pk %}" class="btn btn-primary">
+                        <i class="bi bi-pencil me-2"></i>Edit Todo
+                    </a>
+                    <a href="{% url 'todo_create' %}" class="btn btn-success">
+                        <i class="bi bi-plus-circle me-2"></i>Create New
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle completion toggle
+    const toggleSwitch = document.getElementById('completeToggle');
+    
+    toggleSwitch.addEventListener('change', function() {
+        const todoId = this.dataset.todoId;
+        const label = this.nextElementSibling;
+        
+        fetch(`/todos/${todoId}/toggle/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.is_completed) {
+                label.textContent = 'Mark as incomplete';
+                // Add completed class to title
+                document.querySelector('.card-title').classList.add('completed');
+                // Update badges
+                const statusBadge = document.querySelector('.badge.bg-success');
+                if (!statusBadge) {
+                    const badgesContainer = document.querySelector('.d-flex.flex-wrap.gap-2');
+                    const completedBadge = document.createElement('span');
+                    completedBadge.className = 'badge bg-success fs-6';
+                    completedBadge.textContent = 'Completed';
+                    badgesContainer.appendChild(completedBadge);
+                }
+            } else {
+                label.textContent = 'Mark as complete';
+                // Remove completed class from title
+                document.querySelector('.card-title').classList.remove('completed');
+                // Remove completed badge
+                const completedBadge = document.querySelector('.badge.bg-success');
+                if (completedBadge && completedBadge.textContent === 'Completed') {
+                    completedBadge.remove();
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            this.checked = !this.checked; // Revert switch
+        });
+    });
+});
+</script>
+{% endblock %} 

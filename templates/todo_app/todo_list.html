@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+{% load todo_extras %}
+
+{% block title %}My Todos - TodoApp{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Header -->
+    <div class="col-12 mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="h2 mb-1">
+                    <i class="bi bi-list-task me-2"></i>My Todos
+                </h1>
+                <p class="text-muted mb-0">Manage your tasks efficiently</p>
+            </div>
+            <a href="{% url 'todo_create' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-2"></i>New Todo
+            </a>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="col-12 mb-4">
+        <div class="row">
+            <div class="col-md-3 mb-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body text-center">
+                        <h5 class="card-title">{{ total_todos }}</h5>
+                        <small>Total</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center">
+                        <h5 class="card-title">{{ completed_todos }}</h5>
+                        <small>Completed</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body text-center">
+                        <h5 class="card-title">{{ pending_todos }}</h5>
+                        <small>Pending</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card bg-danger text-white">
+                    <div class="card-body text-center">
+                        <h5 class="card-title">{{ overdue_todos }}</h5>
+                        <small>Overdue</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="col-12 mb-4">
+        <div class="card">
+            <div class="card-body">
+                <form method="get" class="row g-3">
+                    <div class="col-md-4">
+                        {{ search_form.search }}
+                    </div>
+                    <div class="col-md-3">
+                        {{ search_form.priority_filter }}
+                    </div>
+                    <div class="col-md-3">
+                        {{ search_form.status_filter }}
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search me-1"></i>Search
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Todos List -->
+    <div class="col-12">
+        {% if todos %}
+            <div class="row">
+                {% for todo in todos %}
+                <div class="col-lg-6 col-xl-4 mb-4">
+                    <div class="card todo-item priority-{{ todo.priority }} {% if todo.is_overdue %}overdue{% endif %} {% if todo.is_completed %}completed{% endif %}">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="flex-grow-1">
+                                    <h5 class="card-title mb-1 {% if todo.is_completed %}completed{% endif %}">
+                                        {{ todo.title }}
+                                    </h5>
+                                    {% if todo.description %}
+                                        <p class="card-text text-muted small mb-2 {% if todo.is_completed %}completed{% endif %}">
+                                            {{ todo.description|truncatewords:20 }}
+                                        </p>
+                                    {% endif %}
+                                </div>
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                        <i class="bi bi-three-dots"></i>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="{% url 'todo_detail' todo.pk %}">
+                                            <i class="bi bi-eye me-2"></i>View
+                                        </a></li>
+                                        <li><a class="dropdown-item" href="{% url 'todo_update' todo.pk %}">
+                                            <i class="bi bi-pencil me-2"></i>Edit
+                                        </a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item text-danger" href="{% url 'todo_delete' todo.pk %}">
+                                            <i class="bi bi-trash me-2"></i>Delete
+                                        </a></li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div class="d-flex gap-2">
+                                    <span class="badge bg-{{ todo.priority }}">{{ todo.priority|title }}</span>
+                                    <span class="badge bg-{{ todo.status|yesno:'success,warning,info' }}">{{ todo.status|title }}</span>
+                                    {% if todo.is_overdue %}
+                                        <span class="badge bg-danger">Overdue</span>
+                                    {% endif %}
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input toggle-complete" type="checkbox" 
+                                           data-todo-id="{{ todo.pk }}" 
+                                           {% if todo.is_completed %}checked{% endif %}>
+                                    <label class="form-check-label small">Complete</label>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted">
+                                    <i class="bi bi-calendar me-1"></i>
+                                    Created: {{ todo.created_date|date:"M d, Y" }}
+                                </small>
+                                {% if todo.due_date %}
+                                    <small class="text-muted">
+                                        <i class="bi bi-clock me-1"></i>
+                                        Due: {{ todo.due_date|date:"M d, Y" }}
+                                    </small>
+                                {% endif %}
+                            </div>
+
+                                                                {% if todo.days_until_due %}
+                                        <div class="mt-2">
+                                            {% if todo.days_until_due < 0 %}
+                                                <small class="text-danger">
+                                                    <i class="bi bi-exclamation-triangle me-1"></i>
+                                                    {{ todo.days_until_due|abs_value }} days overdue
+                                                </small>
+                                            {% elif todo.days_until_due == 0 %}
+                                                <small class="text-warning">
+                                                    <i class="bi bi-clock me-1"></i>
+                                                    Due today
+                                                </small>
+                                            {% else %}
+                                                <small class="text-info">
+                                                    <i class="bi bi-calendar-event me-1"></i>
+                                                    {{ todo.days_until_due }} days left
+                                                </small>
+                                            {% endif %}
+                                        </div>
+                                    {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-inbox display-1 text-muted mb-3"></i>
+                <h4 class="text-muted">No todos found</h4>
+                <p class="text-muted">Create your first todo to get started!</p>
+                <a href="{% url 'todo_create' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle me-2"></i>Create Todo
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle todo completion toggle
+    document.querySelectorAll('.toggle-complete').forEach(function(checkbox) {
+        checkbox.addEventListener('change', function() {
+            const todoId = this.dataset.todoId;
+            const card = this.closest('.card');
+            
+            fetch(`/todos/${todoId}/toggle/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.is_completed) {
+                    card.classList.add('completed');
+                } else {
+                    card.classList.remove('completed');
+                }
+                
+                // Update statistics
+                location.reload();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                this.checked = !this.checked; // Revert checkbox
+            });
+        });
+    });
+});
+</script>
+{% endblock %} 
